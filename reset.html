@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<body style="font:20px sans-serif;text-align:center;padding:40px;direction:rtl"><p id="m">מנקה גרסה ישנה...</p>
+<script>
+(async()=>{try{const r=await navigator.serviceWorker.getRegistrations();for(const x of r)await x.unregister();const k=await caches.keys();for(const x of k)await caches.delete(x);
+document.getElementById('m').textContent='נוקה. עוברים לגרסה החדשה...';setTimeout(()=>location.replace('index.html?v='+Date.now()),1200)}catch(e){document.getElementById('m').textContent='שגיאה: '+e}})();
+</script>
