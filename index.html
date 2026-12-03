@@ -117,7 +117,7 @@ body.camon #ov{z-index:12}
 <body>
 <div id="stage">
   <canvas id="o"></canvas>
-  <div id="empty"><strong>חיתוך עץ או לינולאום מתצלום</strong>בחר תמונה, או גרור אותה לכאן. העיבוד נעשה במכשיר, בלי אינטרנט.</div>
+  <div id="empty"><strong>חיתוך עץ או לינולאום מתצלום</strong>בחר תמונה, או גרור אותה לכאן. העיבוד נעשה במכשיר, בלי אינטרנט.<br><small>אפשר גם מיקס תמונות, ובחירה ב"תמונה מקורית" משאירה אותן בלי חיתוך. הפורמט נקבע למעלה.</small></div>
   <div id="toast" role="status"></div>
 </div>
 <div id="tray">
@@ -125,6 +125,11 @@ body.camon #ov{z-index:12}
     <label class="b" style="border-color:var(--on);position:relative;overflow:hidden">בחר תמונה<input id="f" type="file" accept="image/*" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0"></label>
     <button id="save">שמור בגלריה</button>
     <button id="camopen" style="border-color:var(--on)">מצלמה חיה</button>
+  </div>
+  <div class="row" id="fmtrow">
+    <select id="rat" aria-label="פורמט (יחס מידות)"><option value="0">פורמט: כמו המקור</option><option value="0.7143">A5 / 5:7</option><option value="0.75">3:4</option><option value="0.8">4:5</option><option value="0.6667">2:3</option><option value="1">ריבוע 1:1</option><option value="0.5625">9:16 / 16:9</option></select>
+    <select id="ofm" aria-label="סוג קובץ"><option value="png">קובץ PNG</option><option value="jpg">קובץ JPG</option></select>
+    <button id="rot" aria-pressed="false" title="הפוך אנכי / אופקי">⟳ הפוך כיוון</button>
   </div>
   <div class="row"><button id="undo">בטל</button><button id="redo">חזור</button><button id="cfgb">העתק הגדרות חיתוך</button></div>
   <textarea id="cfg" readonly hidden rows="4" style="width:100%;font:inherit;font-size:.8rem;background:var(--tray);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px"></textarea>
@@ -152,6 +157,7 @@ body.camon #ov{z-index:12}
   </div>
   <p class="note" id="bst">אצווה: מפעיל את ההגדרות הנוכחיות על כל התמונות ושומר PDF אחד בגודל A5 (כיוון אוטומטי לפי התמונה). לעבודה על עשרות תמונות מומלץ מחשב.</p>
   <div class="row" id="styles">
+    <button data-s="orig" aria-pressed="false">תמונה מקורית (בלי עיבוד)</button>
     <button data-s="wood" aria-pressed="true">חיתוך עץ</button>
     <button data-s="lino" aria-pressed="false">לינולאום</button>
     <button data-s="flow" aria-pressed="false">קווים נעים</button>
@@ -186,7 +192,7 @@ body.camon #ov{z-index:12}
 <script>
 (function(){
 var $=function(i){return document.getElementById(i)},cv=$('o'),ctx=cv.getContext('2d');
-var W=0,H=0,raw=null,gray=null,heavy=null,imgId=0,style='wood',two=false,pal=0,invert=false;
+var ratio=0,flip=false,srcCv=null,W=0,H=0,raw=null,gray=null,heavy=null,imgId=0,style='wood',two=false,pal=0,invert=false;
 var cR=null,cG=null,cB=null,bR=null,bG=null,bB=null,bKey='',K=1,curIm=null,mixImgs=null,mixFirst=null,mixSeed=1;
 var ink='#15131a',paper='#f1ece0',queued=false,auto=false,lastKey='',timer=null,dirH=null;
 var inks=['#15131a','#4b2a4a','#3f6b3a','#8a3b2f','#2e4a6f'];
@@ -216,7 +222,9 @@ function press(id,v){$(id).setAttribute('aria-pressed',v)}
   sync();blurNow();draw();commit()}});
 function setPaper(c){paper=c;$('ppc').value=c;[].forEach.call($('pp').children,function(x){if(x.className==='s')x.setAttribute('aria-pressed',x.dataset.c===c)})}
 function press2(el,v){el.setAttribute('aria-pressed',v)}
-function sync(){var w=style==='water',e=style==='encre';['rcon','rper','rang'].forEach(function(i){$(i).hidden=e});$('regray').hidden=!e;$('reout').hidden=!e;$('inkrow').hidden=two||w;$('palrow').hidden=!two||w||e;$('offrow').hidden=!two||w||e;$('inv').hidden=two||w||e;$('two').hidden=w||e;$('levrow').hidden=!w;$('edgrow').hidden=!w}
+function sync(){var w=style==='water',e=style==='encre';['rcon','rper','rang'].forEach(function(i){$(i).hidden=e});$('regray').hidden=!e;$('reout').hidden=!e;$('inkrow').hidden=two||w;$('palrow').hidden=!two||w||e;$('offrow').hidden=!two||w||e;$('inv').hidden=two||w||e;$('two').hidden=w||e;$('levrow').hidden=!w;$('edgrow').hidden=!w;
+  var o=style==='orig';[].forEach.call(document.querySelectorAll('#tray label.sl'),function(l){if(!l.id)l.hidden=o});
+  if(o){['rcon','rper','rang','regray','reout','levrow','edgrow','offrow','palrow','inkrow','inv','two'].forEach(function(i){$(i).hidden=true})}}
 $('two').onclick=function(){two=!two;press('two',two);sync();draw();commit()};
 $('inv').onclick=function(){invert=!invert;press('inv',invert);draw();commit()};
 $('auto').onclick=function(){auto=!auto;press('auto',auto);if(auto){toast('שמירה אוטומטית פעילה');sched()}};
@@ -249,7 +257,10 @@ function blurNow(){
 
 function prep(im,w,h){
   W=w;H=h;
-  var t=document.createElement('canvas');t.width=W;t.height=H;var c=t.getContext('2d');c.drawImage(im,0,0,W,H);
+  var t=document.createElement('canvas');t.width=W;t.height=H;var c=t.getContext('2d');
+  var dm0=dimsOf(im),a0=W/H,sa0=dm0[0]/dm0[1],cw0=dm0[0],ch0=dm0[1];
+  if(Math.abs(a0-sa0)>1e-3){if(a0<sa0)cw0=dm0[1]*a0;else ch0=dm0[0]/a0}
+  c.drawImage(im,(dm0[0]-cw0)/2,(dm0[1]-ch0)/2,cw0,ch0,0,0,W,H);srcCv=t;
   var d=c.getImageData(0,0,W,H).data,n=W*H,i,hist=new Uint32Array(256),g;
   raw=new Float32Array(n);
   for(i=0;i<n;i++){g=0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2];raw[i]=g/255;hist[g|0]++}
@@ -272,7 +283,18 @@ function prep(im,w,h){
   blurNow();
 }
 function dimsOf(im){return[im.naturalWidth||im.width,im.naturalHeight||im.height]}
-function fitPrev(im){var d=dimsOf(im),sc=Math.min(1,(matchMedia('(pointer:fine)').matches?1600:1100)/Math.max(d[0],d[1]));return[Math.max(1,Math.round(d[0]*sc)),Math.max(1,Math.round(d[1]*sc))]}
+/* target aspect (w/h) for a source of size d, following the chosen format; orientation follows the source unless flipped */
+function aspOf(d){if(!ratio)return d[0]/d[1];var land=(d[0]>d[1])!==flip;return land?1/ratio:ratio}
+function cropDims(d){var a=aspOf(d),sa=d[0]/d[1];if(Math.abs(a-sa)<1e-3)return d;return a<sa?[d[1]*a,d[1]]:[d[0],d[0]/a]}
+function fitPrev(im){var d=cropDims(dimsOf(im)),sc=Math.min(1,(matchMedia('(pointer:fine)').matches?1600:1100)/Math.max(d[0],d[1]));return[Math.max(1,Math.round(d[0]*sc)),Math.max(1,Math.round(d[1]*sc))]}
+function reformat(){
+  if(!curIm)return;
+  if(mixImgs){applyMix();return}
+  var f=fitPrev(curIm);prep(curIm,f[0],f[1]);draw();
+}
+$('rat').onchange=function(){ratio=+$('rat').value;flip=false;press('rot',false);$('rot').hidden=!ratio||ratio===1;reformat()};
+$('rot').hidden=true;
+$('rot').onclick=function(){flip=!flip;press('rot',flip);reformat()};
 function load(file){
   var im=new Image(),u=URL.createObjectURL(file);
   im.onload=function(){
@@ -292,6 +314,7 @@ function hs(a,b){var h=(a*374761393+b*668265263)|0;h=Math.imul(h^(h>>>13),127412
 function draw(){if(!gray||queued)return;queued=true;requestAnimationFrame(function(){queued=false;render();sched()})}
 
 function render(){
+  if(style==='orig'){ctx.drawImage(srcCv,0,0);return}
   if(style==='water'){renderWater();return}
   if(style==='encre'){renderEncre();return}
   var thr=$('thr').value/100,con=$('con').value/100,per=+$('per').value*K,a=$('ang').value*Math.PI/180;
@@ -418,7 +441,7 @@ function renderWater(){
   ctx.putImageData(id,0,0);
 }
 function key(){return[imgId,style,two,pal,cust.a,cust.b,invert,ink,paper,$('thr').value,$('con').value,$('blr').value,$('per').value,$('ang').value,$('wob').value,$('off').value,$('lev').value,$('edg').value,$('egray').value,$('eout').checked].join('|')}
-function fname(){return'tena-cut-'+Date.now()+'.png'}
+function fname(){return'tena-cut-'+Date.now()+($('ofm').value==='jpg'?'.jpg':'.png')}
 function snap(){var v={};['thr','con','blr','per','ang','wob','off','lev','edg','egray'].forEach(function(i){v[i]=$(i).value});v.eout=$('eout').checked;
   return{style:style,two:two,pal:pal,invert:invert,ink:ink,paper:paper,ca:cust.a,cb:cust.b,v:v}}
 function commit(){var n=snap();if(hist[hp]&&JSON.stringify(n)===JSON.stringify(hist[hp]))return;hist=hist.slice(0,hp+1);hist.push(n);if(hist.length>60)hist.shift();hp=hist.length-1}
@@ -438,10 +461,10 @@ $('redo').onclick=function(){if(hp<hist.length-1){hp++;apply(hist[hp])}else toas
 
 function dlUrl(u){var a=document.createElement('a');a.href=u;a.download=fname();document.body.appendChild(a);a.click();a.remove()}
 function saveNow(){
-  if(!gray)return;lastKey=key();var url=cv.toDataURL('image/png');
+  if(!gray)return;lastKey=key();var jp=$('ofm').value==='jpg',mt=jp?'image/jpeg':'image/png',url=cv.toDataURL(mt,0.95);
   if(dirH){
     cv.toBlob(function(b){dirH.getFileHandle(fname(),{create:true}).then(function(h){return h.createWritable()}).then(function(w){return w.write(b).then(function(){return w.close()})})
-      .then(function(){toast('נשמר בתיקייה שבחרת')}).catch(function(){dlUrl(url)})},'image/png');
+      .then(function(){toast('נשמר בתיקייה שבחרת')}).catch(function(){dlUrl(url)})},mt,0.95);
   }else{dlUrl(url);toast('נוצר קובץ להורדה. אם הוא לא הופיע, השתמש ב"שמור בגלריה"')}
 }
 function sched(){
@@ -451,14 +474,14 @@ function sched(){
 $('save').onclick=function(){
   if(!gray){toast('בחר תמונה קודם');return}
   if(dirH||matchMedia('(pointer:fine)').matches){saveNow();return}
-  var url=cv.toDataURL('image/png'),n=fname();
+  var jp=$('ofm').value==='jpg',url=cv.toDataURL(jp?'image/jpeg':'image/png',0.95),n=fname();
   $('ovi').src=url;$('ovd').href=url;$('ovd').download=n;$('ov').hidden=false;
   $('ovs').hidden=!(navigator.share&&navigator.canShare);
-  $('ovs').onclick=function(){fetch(url).then(function(r){return r.blob()}).then(function(b){var f=new File([b],n,{type:'image/png'});
+  $('ovs').onclick=function(){fetch(url).then(function(r){return r.blob()}).then(function(b){var f=new File([b],n,{type:jp?'image/jpeg':'image/png'});
     if(navigator.canShare({files:[f]}))return navigator.share({files:[f]});toast('שיתוף קבצים לא נתמך כאן')}).catch(function(){})};
 };
 $('ovc').onclick=function(){$('ov').hidden=true};
-if(matchMedia('(pointer:fine)').matches)$('save').textContent='שמור PNG';
+if(matchMedia('(pointer:fine)').matches)$('save').textContent='שמור קובץ';
 document.addEventListener('keydown',function(e){
   if(!(e.metaKey||e.ctrlKey))return;var k=(e.key||'').toLowerCase();
   if(k==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').onclick()}
@@ -535,14 +558,14 @@ async function runBatch(list,mixMode){
     bst.textContent='מעבד '+(i+1)+' מתוך '+files.length+'...';
     await yieldUI();
     try{
-      var im=mixMode?mixImgs[0]:await loadImg(files[i]),dm=dimsOf(im),land=dm[0]>dm[1];
+      var im=mixMode?mixImgs[0]:await loadImg(files[i]),dm=cropDims(dimsOf(im)),land=dm[0]>dm[1];
       var pw=land?210:148,ph=land?148:210;
       var bw=(pw-2*mar)/25.4*dpi,bh=(ph-2*mar)/25.4*dpi;
       var sc=Math.min(bw/dm[0],bh/dm[1]);
       var w=Math.max(1,Math.round(dm[0]*sc)),h=Math.max(1,Math.round(dm[1]*sc));
       prep(mixMode?buildMix(w,h):im,w,h);render();
       var px=ctx.getImageData(0,0,W,H).data;
-      await pdf.addPage(pw/25.4*72,ph/25.4*72,w/dpi*72,h/dpi*72,W,H,px,rgb(paper),style==='water');
+      await pdf.addPage(pw/25.4*72,ph/25.4*72,w/dpi*72,h/dpi*72,W,H,px,rgb(paper),style==='water'||style==='orig');
       done++;
     }catch(e){skipped++}
     await yieldUI();
@@ -656,7 +679,7 @@ window.__fc={ink:function(){return ink},paper:function(){return paper},dir:funct
   <div id="camtop"><button id="camx" aria-label="סגור מצלמה">✕</button><span id="camname" hidden>FIGCUT1</span><select id="camalgo" aria-label="אלגוריתם"></select><button id="camfold" aria-label="הסתר/הצג פקדים">☰</button><span id="camfps"></span><button id="camflip" aria-label="החלף מצלמה">↻</button></div>
   <div id="camstage"><canvas id="cc"></canvas><div id="camerr" hidden></div></div>
   <div id="camtray">
-    <div id="camchips"></div><div id="camver" style="font-size:11px;opacity:.6;text-align:center">גרסה 17 · מצלמה רגילה כברירת מחדל</div>
+    <div id="camchips"></div><div id="camver" style="font-size:11px;opacity:.6;text-align:center">גרסה 18 · בורר פורמט במצלמה</div>
     <div id="camscroll">
     <label class="sl" id="camzl"><span>זום</span><span class="rg"><input id="camzm" type="range" min="100" max="800" value="100"><output id="camzv">100%</output></span></label>
     <div id="camp"></div>
@@ -665,7 +688,7 @@ window.__fc={ink:function(){return ink},paper:function(){return paper},dir:funct
     <label class="sl" id="camdr" hidden><span>צפיפות</span><span class="rg"><input id="camd" type="range" min="0" max="100" value="50"><output id="camdv">50%</output></span></label>
     <label class="sl" id="cammr" hidden><span>גיוון</span><span class="rg"><input id="camm" type="range" min="0" max="100" value="60"><output id="cammv">60%</output></span></label>
     <label class="sl" id="camthrl"><span>סף</span><input id="camthr" type="range" min="20" max="80" value="25"></label>
-    <div class="row"><button id="camasp" aria-pressed="true">מסגרת ספר 3:4</button><button id="camskin" aria-pressed="true" hidden>רק על עור</button><button id="camseed" hidden>ערבב</button></div>
+    <div class="row"><button id="camasp" aria-pressed="true">פורמט: ספר 3:4 ◂</button><button id="camskin" aria-pressed="true" hidden>רק על עור</button><button id="camseed" hidden>ערבב</button></div>
     <div class="row" id="cambrs" hidden><button id="cbno" aria-pressed="false">מברשת: ללא נגעים</button><button id="cbyes" aria-pressed="false">מברשת: הוסף נגעים</button><button id="cber" aria-pressed="false">מחק מברשת</button></div>
     <label class="sl" id="cambz" hidden><span>גודל מברשת</span><input id="cambzr" type="range" min="6" max="120" value="40"></label>
     <div class="row" id="cambx" hidden><button id="cbclr">נקה מברשות</button><button id="cbdet" aria-pressed="false">זיהוי פנים/גוף (ניסיוני)</button></div>
@@ -1425,7 +1448,7 @@ function upload(el,w,h){
 function cropN(sw,sh,book){
   var c;
   if(!book)c=[0,0,1,1];
-  else{var t=sw>=sh?4/3:3/4,cw,ch;
+  else{var fr=(typeof st!=='undefined'&&st.fmt)||0.75,t=sw>=sh?1/fr:fr,cw,ch;
   if(sw/sh>t){ch=sh;cw=sh*t}else{cw=sw;ch=sw/t}
   c=[(sw-cw)/2/sw,(sh-ch)/2/sh,cw/sw,ch/sh];}
   var z=(typeof st!=='undefined'&&st.zoom)||1;
@@ -1616,7 +1639,7 @@ function presentTo(maskRt,W,H){
 }
 
 /* ---------------- camera UI ---------------- */
-var st={algo:'NORMAL',s:0.4,seed:1,thr:25,book:true,facing:'environment',lo:0,hi:255,loSet:false,off:[0,0],skin:true,gd:0.5,gm:0.6,gInit:0,img:null,imgW:0,imgH:0,light:[-0.35,-0.5],pv:720,live:false,busy:false,dirty:true,stream:null,raf:0,lastT:-1,anim:true,cut:false,zoom:1,zx:0,zy:0,rec:null,pp:null,frames:0,lastTs:0,ema:30,frameN:0};
+var st={fmt:0.75,algo:'NORMAL',s:0.4,seed:1,thr:25,book:true,facing:'environment',lo:0,hi:255,loSet:false,off:[0,0],skin:true,gd:0.5,gm:0.6,gInit:0,img:null,imgW:0,imgH:0,light:[-0.35,-0.5],pv:720,live:false,busy:false,dirty:true,stream:null,raf:0,lastT:-1,anim:true,cut:false,zoom:1,zx:0,zy:0,rec:null,pp:null,frames:0,lastTs:0,ema:30,frameN:0};
 var video=null;
 function opts(){var pv=pvals(st.algo),ps=!!PSYIDS[st.algo],gw=null,hs=1,vr=0.6;if(st.algo==='GUMME'){gw=pv.slice(0,6);hs=0.3+1.4*pv[6];vr=pv[7]*1.2}
   return{p:ps?pv.slice(0,8):null,t:ps?(st.anim?(performance.now()/1000):(3.7+st.seed*0.37)):undefined,cut:(ps||st.algo==='GUMME')&&st.cut&&st.algo!=='AKIM',gw:gw,hs:hs,vr:vr,algo:st.algo,s:st.algo==='FIGCUT1'?0:st.s,seed:st.seed,thr:st.thr,lo:st.lo,hi:st.hi,off:st.off.slice(),skin:st.skin,light:st.light.slice(),dens:st.gd,mix:st.gm}}
@@ -2522,7 +2545,8 @@ function wire(){
   $('camm').oninput=function(){st.gm=$('camm').value/100;$('cammv').textContent=$('camm').value+'%';st.dirty=true};
   $('camskin').onclick=function(){st.skin=!st.skin;$('camskin').setAttribute('aria-pressed',st.skin);$('camskin').textContent=st.skin?'רק על עור':'כל משטח';st.dirty=true};
   $('camseed').onclick=function(){st.seed++;st.dirty=true};
-  $('camasp').onclick=function(){st.book=!st.book;st.detDirty=true;clearBrush();$('camasp').setAttribute('aria-pressed',st.book);$('camasp').textContent=st.book?'מסגרת ספר 3:4':'כל הפריים';st.dirty=true};
+  var FMTS=[[0.75,'ספר 3:4'],[0.7143,'A5 5:7'],[0.8,'4:5'],[0.6667,'2:3'],[1,'ריבוע 1:1'],[0.5625,'9:16'],[0,'כל הפריים']],fmtI=0;
+  $('camasp').onclick=function(){fmtI=(fmtI+1)%FMTS.length;var f=FMTS[fmtI];st.book=f[0]>0;if(f[0])st.fmt=f[0];st.zoom=1;st.zx=0;st.zy=0;st.detDirty=true;clearBrush();$('camasp').setAttribute('aria-pressed',st.book);$('camasp').textContent='פורמט: '+f[1]+' ◂';st.dirty=true};
   window.addEventListener('resize',function(){if(st.live)st.dirty=true});
   document.addEventListener('keydown',function(e){if($('cam').hidden)return;if(e.key==='Escape'&&$('ov').hidden)closeCam();else if((e.key===' '||e.key==='Enter')&&$('ov').hidden&&document.activeElement.tagName!=='INPUT'){e.preventDefault();capture()}});
 }
