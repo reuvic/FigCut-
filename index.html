@@ -165,6 +165,7 @@ body.camon #ov{z-index:12}
     <button data-s="dots" aria-pressed="false">גרגר</button>
     <button data-s="water" aria-pressed="false">צבעי מים</button>
     <button data-s="linow" aria-pressed="false">לינו + שכבות צבע מתחת</button>
+    <button data-s="linob" aria-pressed="false">לינו על שכבת צבע שלי (העלאה)</button>
     <button data-s="encre" aria-pressed="false">דיו סיני · מכחול</button>
   </div>
   <div class="row">
@@ -182,7 +183,7 @@ body.camon #ov{z-index:12}
   <label class="sl" id="regray" hidden><span>אפור מדולל</span><input id="egray" type="range" min="0" max="100" value="0"></label>
   <label class="sl" id="reout" hidden><span>קווי מתאר בלבד (להדפסה)</span><input id="eout" type="checkbox"></label>
   <label class="sl" id="rlwa" hidden><span>שקיפות שכבות הצבע</span><input id="lwa" type="range" min="10" max="95" value="56"></label>
-  <label class="sl" id="rlwk" hidden><span>מספר גוונים</span><input id="lwk" type="range" min="2" max="12" value="6"></label>
+  <label class="sl" id="rlwk" hidden><span id="lwkl">מספר גוונים</span><input id="lwk" type="range" min="2" max="12" value="6"></label>
   <label class="sl" id="rlwm" hidden><span>מיזוג צבעים (צבעי מים)</span><input id="lwm" type="range" min="0" max="100" value="55"></label>
   <label class="sl" id="rlwt" hidden><span>עוצמת הלינו העליון (פחות = שקוף)</span><input id="lwt" type="range" min="0" max="100" value="100"></label>
   <label class="sl" id="rlws" hidden><span>רוויה</span><input id="lws" type="range" min="0" max="200" value="100"></label>
@@ -191,6 +192,10 @@ body.camon #ov{z-index:12}
   <label class="sl" id="edgrow" hidden><span>קצוות רטובים</span><input id="edg" type="range" min="0" max="100" value="45"></label>
   <label class="sl" id="offrow" hidden><span>סטיית הדפסה</span><input id="off" type="range" min="0" max="14" value="3"></label>
   <div class="row" id="rcrop"><button id="crst">קרופ לפי מסגרת</button><button id="crok" hidden>החל קרופ</button><button id="crno" hidden>ביטול</button><button id="crrs" hidden>אפס קרופ</button></div>
+  <div class="row" id="rcb" hidden><label class="b" style="position:relative;overflow:hidden;border-color:var(--on)">העלה שכבת צבע (ציור, צבעי מים, תצלום צבע)<input id="cbf" type="file" accept="image/*" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer"></label><button id="cbx">הסר שכבת צבע</button></div>
+  <label class="sl" id="rbz" hidden><span>זום שכבת הצבע</span><input id="bz" type="range" min="100" max="300" value="100"></label>
+  <label class="sl" id="rbx" hidden><span>הזזת שכבת הצבע אופקית</span><input id="bx" type="range" min="0" max="100" value="50"></label>
+  <label class="sl" id="rby" hidden><span>הזזת שכבת הצבע אנכית</span><input id="by" type="range" min="0" max="100" value="50"></label>
   <label class="sl" id="rzm"><span>זום</span><input id="zm" type="range" min="100" max="500" value="100"></label>
   <label class="sl" id="rzx"><span>הזזה אופקית</span><input id="zx" type="range" min="0" max="100" value="50"></label>
   <label class="sl" id="rzy"><span>הזזה אנכית</span><input id="zy" type="range" min="0" max="100" value="50"></label>
@@ -203,7 +208,7 @@ body.camon #ov{z-index:12}
 <script>
 (function(){
 var $=function(i){return document.getElementById(i)},cv=$('o'),ctx=cv.getContext('2d');
-var LW={ov:{},ovv:0},cx0=0,cy0=0,cx1=1,cy1=1,srcRect=null,lwz=false,lwSeed=0,zm=1,zx=.5,zy=.5,ratio=0,flip=false,srcCv=null,W=0,H=0,raw=null,gray=null,heavy=null,imgId=0,style='wood',two=false,pal=0,invert=false;
+var CB={img:null,id:0,key:'',seen:false},LW={ov:{},ovv:0},cx0=0,cy0=0,cx1=1,cy1=1,srcRect=null,lwz=false,lwSeed=0,zm=1,zx=.5,zy=.5,ratio=0,flip=false,srcCv=null,W=0,H=0,raw=null,gray=null,heavy=null,imgId=0,style='wood',two=false,pal=0,invert=false;
 var cR=null,cG=null,cB=null,bR=null,bG=null,bB=null,bKey='',K=1,curIm=null,mixImgs=null,mixFirst=null,mixSeed=1;
 var ink='#15131a',paper='#f1ece0',queued=false,auto=false,lastKey='',timer=null,dirH=null;
 var inks=['#15131a','#4b2a4a','#3f6b3a','#8a3b2f','#2e4a6f'];
@@ -230,10 +235,12 @@ function press(id,v){$(id).setAttribute('aria-pressed',v)}
   style=b.dataset.s;[].forEach.call(document.querySelectorAll('#styles button'),function(x){press2(x,x===b)});
   if(angDef[style]!==undefined)$('ang').value=angDef[style];
   if(style==='encre'){two=false;press('two',false);setPaper('#ffffff')}
+  if(style==='linow'||style==='linob'){two=false;press('two',false)}
+  if(style==='linob'&&!CB.seen){CB.seen=true;$('lwa').value=88;$('lwk').value=12;$('lws').value=110;$('lwm').value=20}
   sync();blurNow();draw();commit()}});
 function setPaper(c){paper=c;$('ppc').value=c;[].forEach.call($('pp').children,function(x){if(x.className==='s')x.setAttribute('aria-pressed',x.dataset.c===c)})}
 function press2(el,v){el.setAttribute('aria-pressed',v)}
-function sync(){var lw=style==='linow',w=style==='water'||lw,e=style==='encre';['rcon','rper','rang'].forEach(function(i){$(i).hidden=e});$('regray').hidden=!e;$('reout').hidden=!e;$('inkrow').hidden=two||(w&&!lw);$('palrow').hidden=!two||w||e;$('offrow').hidden=(!two||w||e)&&!lw;$('inv').hidden=two||w||e;$('two').hidden=w||e;$('levrow').hidden=!w;$('edgrow').hidden=!w;['rlwa','rlwk','rlws','rlwz','rlwm','rlwt'].forEach(function(i){$(i).hidden=!lw});
+function sync(){var lb=style==='linob',lw=style==='linow',w=style==='water'||lw,e=style==='encre';['rcon','rper','rang'].forEach(function(i){$(i).hidden=e});$('regray').hidden=!e;$('reout').hidden=!e;$('inkrow').hidden=two||(w&&!lw);$('palrow').hidden=!two||w||e;$('offrow').hidden=(!two||w||e)&&!lw&&!lb;$('inv').hidden=two||w||e;$('two').hidden=w||e;$('levrow').hidden=!w;$('edgrow').hidden=!w;['rlwa','rlwk','rlws','rlwm','rlwt'].forEach(function(i){$(i).hidden=!(lw||lb)});$('rlwz').hidden=!lw;['rcb','rbz','rbx','rby'].forEach(function(i){$(i).hidden=!lb});$('lwkl').textContent=lb?'מספר גוונים (12 = כל הצבעים)':'מספר גוונים';
   var o=style==='orig';[].forEach.call(document.querySelectorAll('#tray label.sl'),function(l){if(!l.id)l.hidden=o});
   if(o){['rcon','rper','rang','regray','reout','levrow','edgrow','offrow','palrow','inkrow','inv','two'].forEach(function(i){$(i).hidden=true})}}
 $('two').onclick=function(){two=!two;press('two',two);sync();draw();commit()};
@@ -391,6 +398,7 @@ function render(){
   if(style==='orig'){ctx.drawImage(srcCv,0,0);return}
   if(style==='water'){renderWater();return}
   if(style==='linow'){renderLinoW();return}
+  if(style==='linob'){renderLinoB();return}
   if(style==='encre'){renderEncre();return}
   var thr=$('thr').value/100,con=$('con').value/100,per=+$('per').value*K,a=$('ang').value*Math.PI/180;
   var wob=+$('wob').value*0.8*K,off=+$('off').value*K,ox=Math.round(off),oy=Math.round(off*0.6);
@@ -670,14 +678,57 @@ function renderLinoW(){
   for(p=0;p<n;p++){var q=p*4,fa=1-(1-Math.min(1,kd[q]/pr))*kt,fb2=1-(1-Math.min(1,kd[q+1]/pg))*kt,fc=1-(1-Math.min(1,kd[q+2]/pb))*kt;o[q]*=fa;o[q+1]*=fb2;o[q+2]*=fc}
   ctx.putImageData(id,0,0);
 }
-function key(){return[imgId,style,two,pal,cust.a,cust.b,invert,ink,paper,$('thr').value,$('con').value,$('blr').value,$('per').value,$('ang').value,$('wob').value,$('off').value,$('lev').value,$('edg').value,$('egray').value,$('eout').checked,$('lwa').value,$('lwk').value,$('lws').value,$('lwm').value,$('lwt').value,lwz,lwSeed,LW.ovv,zm,zx,zy,cx0,cy0,cx1,cy1].join('|')}
+
+/* ---- lino over a colour layer of my own: the uploaded picture is the colour base, the main photo is carved into the black key plate ---- */
+function cbPrep(){
+  var kk=[CB.id,imgId,W,H,$('bz').value,$('bx').value,$('by').value,$('lwk').value,$('lwm').value].join('|');
+  if(CB.key===kk&&CB.r)return;
+  var src=CB.img||srcCv,sw=src.naturalWidth||src.width,sh=src.naturalHeight||src.height;
+  var t=document.createElement('canvas');t.width=W;t.height=H;var c=t.getContext('2d');
+  var a0=W/H,sa=sw/sh,cw=sw,ch=sh,zz=+$('bz').value/100;
+  if(a0<sa)cw=sh*a0;else ch=sw/a0;cw/=zz;ch/=zz;
+  c.drawImage(src,(sw-cw)*($('bx').value/100),(sh-ch)*($('by').value/100),cw,ch,0,0,W,H);
+  var d=c.getImageData(0,0,W,H).data,n=W*H,i,k,j,R=new Float32Array(n),G=new Float32Array(n),B=new Float32Array(n);
+  for(i=0;i<n;i++){R[i]=d[i*4]/255;G[i]=d[i*4+1]/255;B[i]=d[i*4+2]/255}
+  var K0=+$('lwk').value;
+  if(K0<12){/* reduce to a few flat colours, like separate printed plates */
+    var S=Math.max(1,Math.floor(n/4000)),C=[],idx=new Uint8Array(n);
+    for(k=0;k<K0;k++){j=Math.min(n-1,Math.floor((k+0.5)/K0*n/S)*S);C.push([R[j],G[j],B[j]])}
+    for(var it=0;it<7;it++){var ac=C.map(function(){return[0,0,0,0]});
+      for(i=0;i<n;i+=S){var b=0,bd=9,dd;for(k=0;k<K0;k++){dd=(R[i]-C[k][0])*(R[i]-C[k][0])+(G[i]-C[k][1])*(G[i]-C[k][1])+(B[i]-C[k][2])*(B[i]-C[k][2]);if(dd<bd){bd=dd;b=k}}ac[b][0]+=R[i];ac[b][1]+=G[i];ac[b][2]+=B[i];ac[b][3]++}
+      for(k=0;k<K0;k++)if(ac[k][3])C[k]=[ac[k][0]/ac[k][3],ac[k][1]/ac[k][3],ac[k][2]/ac[k][3]]}
+    for(i=0;i<n;i++){var b2=0,bd2=9,d2;for(k=0;k<K0;k++){d2=(R[i]-C[k][0])*(R[i]-C[k][0])+(G[i]-C[k][1])*(G[i]-C[k][1])+(B[i]-C[k][2])*(B[i]-C[k][2]);if(d2<bd2){bd2=d2;b2=k}}idx[i]=b2}
+    for(i=0;i<n;i++){var cc=C[idx[i]];R[i]=cc[0];G[i]=cc[1];B[i]=cc[2]}
+  }
+  var mg=$('lwm').value/100;
+  if(mg>0.02){var rb=Math.max(1,Math.round(mg*14*K)),bl=function(v){return box1(box1(v,W,H,rb,true),W,H,rb,false)};R=bl(R);G=bl(G);B=bl(B)}
+  CB.r=R;CB.g=G;CB.b=B;CB.key=kk;
+}
+function renderLinoB(){
+  if(!srcCv)return;cbPrep();
+  var n=W*H,sat=$('lws').value/100,al=$('lwa').value/100,off=+$('off').value*K,kt=$('lwt').value/100,P=rgb(paper),x,y,p=0,id=ctx.createImageData(W,H),o=id.data,i0,xi,yi,r,g,b,gr;
+  for(y=0;y<H;y++)for(x=0;x<W;x++,p++){
+    xi=Math.round(x-off*0.9);yi=Math.round(y-off*0.55);xi=xi<0?0:xi>=W?W-1:xi;yi=yi<0?0:yi>=H?H-1:yi;i0=yi*W+xi;
+    r=CB.r[i0];g=CB.g[i0];b=CB.b[i0];gr=0.299*r+0.587*g+0.114*b;
+    r=gr+(r-gr)*sat;g=gr+(g-gr)*sat;b=gr+(b-gr)*sat;r=r<0?0:r>1?1:r;g=g<0?0:g>1?1:g;b=b<0?0:b>1?1:b;
+    o[p*4]=P[0]*(1-al+al*r);o[p*4+1]=P[1]*(1-al+al*g);o[p*4+2]=P[2]*(1-al+al*b);o[p*4+3]=255}
+  var sv=style;style='lino';render();style=sv;
+  var kd=ctx.getImageData(0,0,W,H).data,pr=Math.max(1,P[0]),pg=Math.max(1,P[1]),pb=Math.max(1,P[2]);
+  for(p=0;p<n;p++){var q=p*4;o[q]*=1-(1-Math.min(1,kd[q]/pr))*kt;o[q+1]*=1-(1-Math.min(1,kd[q+1]/pg))*kt;o[q+2]*=1-(1-Math.min(1,kd[q+2]/pb))*kt}
+  ctx.putImageData(id,0,0);
+}
+$('cbf').onchange=function(){var f=this.files&&this.files[0];this.value='';if(!f)return;var u=URL.createObjectURL(f),im=new Image();
+  im.onload=function(){CB.img=im;CB.id++;draw();commit();toast('שכבת הצבע נטענה')};im.onerror=function(){toast('לא הצלחתי לקרוא את הקובץ')};im.src=u};
+$('cbx').onclick=function(){CB.img=null;CB.id++;draw();commit();toast('שכבת הצבע הוסרה, משתמשים בצבעי התצלום')};
+['bz','bx','by'].forEach(function(i){$(i).oninput=draw;$(i).onchange=commit});
+function key(){return[imgId,style,two,pal,cust.a,cust.b,invert,ink,paper,$('thr').value,$('con').value,$('blr').value,$('per').value,$('ang').value,$('wob').value,$('off').value,$('lev').value,$('edg').value,$('egray').value,$('eout').checked,$('lwa').value,$('lwk').value,$('lws').value,$('lwm').value,$('lwt').value,$('bz').value,$('bx').value,$('by').value,CB.id,lwz,lwSeed,LW.ovv,zm,zx,zy,cx0,cy0,cx1,cy1].join('|')}
 function fname(){return'tena-cut-'+Date.now()+($('ofm').value==='jpg'?'.jpg':'.png')}
-function snap(){var v={};['thr','con','blr','per','ang','wob','off','lev','edg','egray','lwa','lwk','lws','lwm','lwt'].forEach(function(i){v[i]=$(i).value});v.eout=$('eout').checked;v.lwz=lwz;
+function snap(){var v={};['thr','con','blr','per','ang','wob','off','lev','edg','egray','lwa','lwk','lws','lwm','lwt','bz','bx','by'].forEach(function(i){v[i]=$(i).value});v.eout=$('eout').checked;v.lwz=lwz;
   return{style:style,two:two,pal:pal,invert:invert,ink:ink,paper:paper,ca:cust.a,cb:cust.b,v:v}}
 function commit(){var n=snap();if(hist[hp]&&JSON.stringify(n)===JSON.stringify(hist[hp]))return;hist=hist.slice(0,hp+1);hist.push(n);if(hist.length>60)hist.shift();hp=hist.length-1}
 function apply(t){
   style=t.style;two=t.two;pal=t.pal;invert=t.invert;ink=t.ink;paper=t.paper;cust={a:t.ca,b:t.cb};
-  ['thr','con','blr','per','ang','wob','off','lev','edg','egray','lwa','lwk','lws','lwm','lwt'].forEach(function(i){if(t.v[i]!==undefined)$(i).value=t.v[i]});$('eout').checked=!!t.v.eout;lwz=!!t.v.lwz;press('lwz',lwz);
+  ['thr','con','blr','per','ang','wob','off','lev','edg','egray','lwa','lwk','lws','lwm','lwt','bz','bx','by'].forEach(function(i){if(t.v[i]!==undefined)$(i).value=t.v[i]});$('eout').checked=!!t.v.eout;lwz=!!t.v.lwz;press('lwz',lwz);
   [].forEach.call(document.querySelectorAll('#styles button'),function(x){x.setAttribute('aria-pressed',x.dataset.s===style)});
   press('two',two);press('inv',invert);sync();
   [].forEach.call($('ik').children,function(x){if(x.className==='s')x.setAttribute('aria-pressed',x.dataset.c===ink)});
@@ -795,7 +846,7 @@ async function runBatch(list,mixMode){
       var w=Math.max(1,Math.round(dm[0]*sc)),h=Math.max(1,Math.round(dm[1]*sc));
       prep(mixMode?buildMix(w,h):im,w,h);render();
       var px=ctx.getImageData(0,0,W,H).data;
-      await pdf.addPage(pw/25.4*72,ph/25.4*72,w/dpi*72,h/dpi*72,W,H,px,rgb(paper),style==='water'||style==='orig'||style==='linow');
+      await pdf.addPage(pw/25.4*72,ph/25.4*72,w/dpi*72,h/dpi*72,W,H,px,rgb(paper),style==='water'||style==='orig'||style==='linow'||style==='linob');
       done++;
     }catch(e){skipped++}
     await yieldUI();
